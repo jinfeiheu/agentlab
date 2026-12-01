@@ -24,6 +24,17 @@ def test_assistant_page_contract():
         "/analytics/chat/stream",
         "agentlab_token",
         "agentlab_session",
+        "/assistant/route",
+        'id="route-card"',
+        'id="route-reason"',
+        'id="route-confidence"',
+        'id="route-confirm"',
+        'id="route-continue-knowledge"',
+        'id="route-cancel"',
+        'id="route-choose-analytics"',
+        'id="route-choose-knowledge"',
+        "requires_confirmation",
+        "只读 SQL",
     ):
         assert needle in html
 

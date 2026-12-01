@@ -81,6 +81,10 @@
   .interrupt-content { white-space: pre-wrap; margin-bottom: 10px; }
   .interrupt-actions { display: flex; gap: 8px; }
   .interrupt-actions button { padding: 7px 12px; font-size: 13px; }
+  #route-card { margin-top: 12px; border-color: var(--warn-border); background: var(--warn-bg); }
+  .route-title { font-size: 13px; color: var(--warn-text); font-weight: 600; margin-bottom: 4px; }
+  .route-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .route-actions button { font-size: 13px; padding: 7px 12px; }
   .send-row { display: flex; gap: 8px; margin-top: 8px; }
   .send-row textarea { flex: 1; }
   .hint { color: var(--muted); font-size: 12px; margin-top: 8px; line-height: 1.5; }
@@ -135,6 +139,18 @@
 
   <section class="panel">
     <div id="transcript"></div>
+    <div id="route-card" class="panel hidden">
+      <div class="route-title">路由建议：<span id="route-route"></span></div>
+      <div class="hint"><span id="route-reason"></span> · 置信度 <span id="route-confidence"></span></div>
+      <div class="route-actions">
+        <button id="route-confirm" type="button">切换到数据分析</button>
+        <button id="route-continue-knowledge" class="secondary" type="button">继续知识问答</button>
+        <button id="route-choose-analytics" class="secondary hidden" type="button">数据分析（只读 SQL）</button>
+        <button id="route-choose-knowledge" class="secondary hidden" type="button">知识问答</button>
+        <button id="route-cancel" class="secondary" type="button">取消</button>
+      </div>
+      <div class="hint">数据分析：只读 SQL，可能产生查询成本；仍受 guard/RLS/审批约束。</div>
+    </div>
     <div class="send-row">
       <textarea id="message-input" placeholder="例如：LangGraph 的 checkpointer 有什么用？或 tenant_a 在 2026 年 9 月的 GMV 是多少？" disabled></textarea>
       <button id="send" type="button" disabled>发送</button>
@@ -150,6 +166,7 @@
   const SESSION_KEY = "agentlab_session";
   const $ = (id) => document.getElementById(id);
   const MODE_LABELS = { knowledge: "知识问答", analytics: "数据分析", auto: "自动判断" };
+  const ROUTE_LABELS = { knowledge: "知识问答", analytics: "数据分析", clarify: "需要选择" };
 
   function storageGet(key) {
     try { return sessionStorage.getItem(key); } catch (_) { return null; }
@@ -166,6 +183,8 @@
   let mode = "knowledge";
   let busy = false;
   let toolSeq = 0;
+  let pendingRoute = null;
+  const userTurns = [];
   const toolResults = new Map();
 
   function newSessionId() {
@@ -234,8 +253,7 @@
     $("cancel").classList.toggle("hidden", mode !== "analytics");
   }
 
-  function setMode(next) {
-    if (busy || !["knowledge", "analytics", "auto"].includes(next)) return;
+  function applyMode(next) {
     mode = next;
     for (const key of ["knowledge", "analytics", "auto"]) {
       $("mode-" + key).classList.toggle("active", key === mode);
@@ -244,15 +262,48 @@
     const hints = {
       knowledge: "知识问答：检索本地知识库并带引用回答。",
       analytics: "数据分析：只读 SQL，结果以表格/图展示；受 guard/RLS/审批约束。",
-      auto: "自动判断：系统建议模式；数据分析需要你确认（下一步接入）。",
+      auto: "自动判断：系统建议模式；数据分析需要你确认。",
     };
     $("hint").textContent = hints[mode];
     updateControls();
   }
 
+  function setMode(next) {
+    if (busy || !["knowledge", "analytics", "auto"].includes(next)) return;
+    hideRouteCard();
+    applyMode(next);
+  }
+
+  function hideRouteCard() {
+    pendingRoute = null;
+    $("route-card").classList.add("hidden");
+  }
+
+  function rememberTurn(modeValue, text) {
+    userTurns.push({ mode: modeValue, text });
+    if (userTurns.length > 2) userTurns.shift();
+  }
+
+  function markLastTurnMode(modeValue, text) {
+    for (let i = userTurns.length - 1; i >= 0; i -= 1) {
+      if (userTurns[i].text === text) {
+        userTurns[i].mode = modeValue;
+        return;
+      }
+    }
+  }
+
+  function buildRecentContext() {
+    return userTurns
+      .map((turn) => "上一轮：" + MODE_LABELS[turn.mode] + "｜" + turn.text)
+      .join("\n")
+      .slice(0, 1000);
+  }
+
   function handleUnauthorized() {
     token = "";
     storageRemove(TOKEN_KEY);
+    hideRouteCard();
     setStatus("登录已失效，请重新登录", "error");
     updateControls();
   }
@@ -286,6 +337,8 @@
 
   function startNewSession() {
     if (busy) return;
+    hideRouteCard();
+    userTurns.length = 0;
     sessionId = newSessionId();
     $("transcript").replaceChildren();
     $("message-input").value = "";
@@ -299,6 +352,9 @@
     if (!token || busy) return;
     const message = $("message-input").value.trim();
     if (!message) return;
+    hideRouteCard();
+    const recentContext = buildRecentContext();
+    rememberTurn(mode, message);
     busy = true;
     updateControls();
     $("message-input").value = "";
@@ -311,7 +367,7 @@
       } else if (mode === "analytics") {
         await streamAnalytics(message);
       } else {
-        addSystem("自动判断将在下一步接入；请先选择知识问答或数据分析。");
+        await routeMessage(message, recentContext);
       }
     } catch (err) {
       addTool("❌ " + err.message, null, true);
@@ -637,7 +693,120 @@
     setStatus("已请求取消");
   }
 
+  async function routeMessage(message, recentContext) {
+    try {
+      const res = await fetch("/assistant/route", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "Authorization": "Bearer " + token,
+        },
+        body: JSON.stringify({
+          message,
+          session_id: sessionId,
+          recent_context: recentContext,
+        }),
+      });
+      if (res.status === 401) { handleUnauthorized(); return; }
+      if (!res.ok) {
+        busy = false;
+        updateControls();
+        showRouteCard({
+          route: "clarify",
+          confidence: 0,
+          reason: "路由失败，请手动选择模式",
+          requires_confirmation: true,
+        }, message);
+        return;
+      }
+      const suggestion = await res.json();
+      if (!suggestion.requires_confirmation && suggestion.route === "knowledge") {
+        markLastTurnMode("knowledge", message);
+        addSystem("自动路由：知识问答（" + Math.round((suggestion.confidence || 0) * 100) + "%）");
+        const bubble = addMessage("assistant", "", "知识问答");
+        await streamKnowledge(message, bubble);
+        return;
+      }
+      busy = false;
+      updateControls();
+      showRouteCard(suggestion, message);
+    } catch (err) {
+      busy = false;
+      updateControls();
+      showRouteCard({
+        route: "clarify",
+        confidence: 0,
+        reason: "路由失败，请手动选择模式",
+        requires_confirmation: true,
+      }, message);
+    }
+  }
+
+  function showRouteCard(suggestion, message) {
+    pendingRoute = { suggestion, message };
+    $("route-route").textContent = ROUTE_LABELS[suggestion.route] || suggestion.route;
+    $("route-reason").textContent = suggestion.reason || "需要你选择模式";
+    $("route-confidence").textContent = Math.round((suggestion.confidence || 0) * 100) + "%";
+    $("route-card").classList.remove("hidden");
+    const isAnalytics = suggestion.route === "analytics";
+    $("route-confirm").classList.toggle("hidden", !isAnalytics);
+    $("route-continue-knowledge").classList.toggle("hidden", !isAnalytics);
+    $("route-choose-analytics").classList.toggle("hidden", isAnalytics);
+    $("route-choose-knowledge").classList.toggle("hidden", isAnalytics);
+    $("route-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  async function confirmAnalytics() {
+    const pending = pendingRoute;
+    hideRouteCard();
+    if (!pending) return;
+    markLastTurnMode("analytics", pending.message);
+    applyMode("analytics");
+    addSystem("已切换到 数据分析 模式；点自动判断可恢复路由");
+    busy = true;
+    updateControls();
+    try {
+      await streamAnalytics(pending.message);
+    } catch (err) {
+      addTool("❌ " + err.message, null, true);
+    } finally {
+      busy = false;
+      updateControls();
+      $("message-input").focus();
+    }
+  }
+
+  async function confirmKnowledge() {
+    const pending = pendingRoute;
+    hideRouteCard();
+    if (!pending) return;
+    markLastTurnMode("knowledge", pending.message);
+    applyMode("knowledge");
+    addSystem("已切换到 知识问答 模式；点自动判断可恢复路由");
+    busy = true;
+    updateControls();
+    try {
+      const bubble = addMessage("assistant", "", "知识问答");
+      await streamKnowledge(pending.message, bubble);
+    } catch (err) {
+      addTool("❌ " + err.message, null, true);
+    } finally {
+      busy = false;
+      updateControls();
+      $("message-input").focus();
+    }
+  }
+
   $("login-form").addEventListener("submit", doLogin);
+  $("route-confirm").addEventListener("click", confirmAnalytics);
+  $("route-choose-analytics").addEventListener("click", confirmAnalytics);
+  $("route-continue-knowledge").addEventListener("click", confirmKnowledge);
+  $("route-choose-knowledge").addEventListener("click", confirmKnowledge);
+  $("route-cancel").addEventListener("click", () => {
+    hideRouteCard();
+    addSystem("已取消本次路由，未调用后端。");
+    updateControls();
+  });
   $("send").addEventListener("click", send);
   $("new-session").addEventListener("click", startNewSession);
   $("cancel").addEventListener("click", cancelAnalysis);
