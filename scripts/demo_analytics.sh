@@ -38,4 +38,4 @@ ANALYTICS_COST_THRESHOLD=1 uv run agentlab-analytics \
 printf '\n演示完成。\n'
 printf 'API 页面：uv run agentlab-api，然后打开 http://localhost:8000/analytics\n'
 printf 'Runbook：docs/runbook-analytics.md\n'
-printf '面试笔记：docs/interview-notes-analytics.md\n'
+printf 'Runbook：docs/runbook-analytics.md\n'

@@ -69,7 +69,7 @@ def create_app(
             if tracing_started:
                 shutdown_tracing()
 
-    app = FastAPI(title="Agent Interview Lab", lifespan=lifespan)
+    app = FastAPI(title="AgentLab", lifespan=lifespan)
     app.state.services = services
     app.state.analytics = analytics
     app.state.startup_error = None

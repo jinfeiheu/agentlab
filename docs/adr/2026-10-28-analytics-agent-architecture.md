@@ -3,9 +3,9 @@
 - **日期**：2026-10-28（决策），2026-11-04（实施记录）
 - **状态**：Accepted
 - **关联**：
-  - `docs/superpowers/specs/2026-10-28-analytics-agent-design.md`
-  - `docs/superpowers/plans/2026-10-28-analytics-agent-4-week.md`
   - `agentlab/analytics/graph.py`
+  - `docs/runbook-analytics.md`
+  - `eval/analytics_final_acceptance.json`
 - **决策**：以**单 Agent + 显式 Plan-and-Execute + 局部 repair** 为默认架构；多 Agent 是受控变体，只有 A/B 数据证明有收益时才按路由启用。
 
 ## 1. 背景
@@ -186,7 +186,7 @@ answer → END
 
 - API `/analytics/chat`、CLI、图表、多轮会话；
 - 压测/混沌/SLO/runbook；
-- 面试材料与 demo。
+- 展示材料与 demo。
 
 ## 6. 为什么不是纯 ReAct
 
@@ -204,7 +204,7 @@ answer → END
 3. **没有证据**：20 条 baseline 上单 Agent 已经 1.0；多 Agent 在简单题上只会增加延迟和成本。
 4. **高级信号**：能说“我做了 A/B，数据证明默认 single”比“我上了多 Agent”更有说服力。
 
-**决策规则**：如果 multi 在复杂子集上没有 ≥5 个百分点提升，却显著增加成本/延迟，就默认 single，只对复杂题路由 multi，并把结论写进 README 和面试笔记。
+**决策规则**：如果 multi 在复杂子集上没有 ≥5 个百分点提升，却显著增加成本/延迟，就默认 single，只对复杂题路由 multi，并把结论写进 README 和设计说明。
 
 **路由条件**（Week 3 实现）：
 - 多个指标/多跳查询；
@@ -245,12 +245,11 @@ answer → END
   - task_success、P95、单任务成本、平均步骤数；
   - SQL 修复次数、Critic 拦截率、route_accuracy、重复查询次数。
 - CI 门禁：task_success 回退 >3% 失败；permission_violation >0 失败；PII 泄露失败。
-- 如果多 Agent 没有显著收益，README 和面试笔记明确写“默认 single，复杂题路由 multi”。
+- 如果多 Agent 没有显著收益，README 和设计说明明确写“默认 single，复杂题路由 multi”。
 
 ## 10. 参考
 
-- 设计文档：`docs/superpowers/specs/2026-10-28-analytics-agent-design.md`
-- 实施计划：`docs/superpowers/plans/2026-10-28-analytics-agent-4-week.md`
+- 运行手册：`docs/runbook-analytics.md`
 - 图实现：`agentlab/analytics/graph.py`
 - 指标目录：`agentlab/analytics/catalog.py`
 - 评测：`eval/run_analytics_eval.py`、`eval/analytics_golden.jsonl`

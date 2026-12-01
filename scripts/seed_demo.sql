@@ -1,4 +1,4 @@
--- Agent Interview Lab 演示数据:3 个用户、6 条工单。可重复执行。
+-- AgentLab 演示数据:3 个用户、6 条工单。可重复执行。
 CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE IF NOT EXISTS tickets (

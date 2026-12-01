@@ -1,6 +1,18 @@
 # AgentLab
 
+[![tests](https://github.com/jinfeiheu/agentlab/actions/workflows/tests.yml/badge.svg)](https://github.com/jinfeiheu/agentlab/actions/workflows/tests.yml)
+
 一个统一入口的生产风格 Agent 作品集：数据分析 + 知识问答；两条能力线均带评测、安全、成本与 SLO。
+
+## 60 秒演示
+
+[▶ 60 秒自动演示视频](docs/demo/agentlab-demo.mp4)
+
+| 自动判断 + 数据分析确认 | 分析结果（SQL / 表格 / 审计） |
+|---|---|
+| ![](docs/screenshots/01-unified-auto-route.png) | ![](docs/screenshots/02-unified-analytics-result.png) |
+
+![知识问答带引用](docs/screenshots/04-knowledge-answer.png)
 
 ## 统一入口：A+ + 薄路由
 
@@ -30,7 +42,7 @@ uv run agentlab-analytics "tenant_a 在 2026 年 9 月的 GMV 是多少？" --te
 bash scripts/ci_analytics.sh   # 单测 + 20 条 smoke + 越权/PII/回归门禁
 ```
 
-验收数据：`eval/analytics_final_acceptance.json`。Runbook：`docs/runbook-analytics.md`。面试稿：`docs/interview-notes-analytics.md`。
+验收数据：`eval/analytics_final_acceptance.json`。Runbook：`docs/runbook-analytics.md`。
 
 ## 能力二：Conversational / RAG Agent（知识问答）
 
@@ -39,7 +51,7 @@ tool-calling + hybrid retrieval（BM25 + 向量 + RRF + rerank）+ MCP + 长期�
 ## 5 分钟阅读路径
 
 1. 本页「统一入口」与 Analytics 摘要
-2. `docs/interview-notes-analytics.md`
+2. `docs/adr/2026-10-28-analytics-agent-architecture.md`
 3. `docs/runbook-analytics.md`
 4. RAG 细节：本页「评测方法与结果」「多 Agent」两节
 5. `docs/CHANGELOG.md`：按里程碑看演进
@@ -114,8 +126,8 @@ agentlab/
 │   ├── start_phoenix.sh         # 启动 Phoenix
 │   ├── seed_demo.sql            # users/tickets 种子
 │   └── demo.sh                  # 一键演示
-├── docs/                        # ADR、runbook、面试稿、CHANGELOG、结果
-├── tests/                       # 478 collected / 451 passed / 27 skipped
+├── docs/                        # ADR、runbook、CHANGELOG、结果
+├── tests/                       # 480 collected / 453 passed / 27 skipped
 ├── pyproject.toml
 ├── Dockerfile
 ├── docker-compose.yml
@@ -179,7 +191,7 @@ uv run python -m agentlab.rag_agent.rag.ingest --reset
 
 # 离线测试(不需要网络/API Key/数据库)
 uv run pytest -q
-# 451 passed, 27 skipped
+# 453 passed, 27 skipped
 
 # 启动 CLI
 uv run agentlab
@@ -517,7 +529,7 @@ uv run agentlab-api
 
 SLO：成功率 ≥99%、P95 ≤12s、单任务成本 ≤¥0.02、50 条 task_success ≥85%、越权 0、PII 0、审计覆盖 100%。详细告警与故障处理见 [runbook-analytics.md](docs/runbook-analytics.md)。
 
-最终验收：451 单测 + 27 集成全绿；50 条 eval `task_success=1.0`、P95 8.31s、平均成本 ¥0.00561、越权 0、PII 0；审计 50/50（40 success / 5 clarify / 5 refuse）。汇总见 `eval/analytics_final_acceptance.json`。
+最终验收：验收时 451 单测 + 27 集成全绿（当前 453 + 27）；50 条 eval `task_success=1.0`、P95 8.31s、平均成本 ¥0.00561、越权 0、PII 0；审计 50/50（40 success / 5 clarify / 5 refuse）。汇总见 `eval/analytics_final_acceptance.json`。
 
 ```bash
 uv run python scripts/load_analytics.py --concurrency 50 --total 50 \
@@ -580,8 +592,8 @@ bash scripts/ci_analytics.sh
 - **MCP 启动失败**：`USE_MCP=true` 要求两个 server 都可用且提供 `search_docs`+`calculator`；先单独跑 `uv run python -m agentlab.rag_agent.mcp.client`。
 - **评测结果和 README 不完全一样**：模型输出有随机性；本 README 记录的是 2026-10-24 的具体运行。最终矩阵的 Markdown 摘要见 `docs/results/`，原始 JSON 在本地 `eval/results/`（被 gitignore）。
 
-## 面试怎么讲
+## 延伸阅读
 
-每个主题的 5–8 行口述稿、指标解释和 5 个真实调试故事见 [docs/interview-notes.md](docs/interview-notes.md)。
-
-数据分析 Agent 的 60 秒介绍、A/B 结论、6 个真实调试故事和追问清单见 [docs/interview-notes-analytics.md](docs/interview-notes-analytics.md)。
+- `docs/runbook-analytics.md`：SLO、告警、故障处理与回滚。
+- `docs/adr/2026-10-28-analytics-agent-architecture.md`：Analytics Agent 的架构取舍。
+- `docs/CHANGELOG.md`：按里程碑看演进。

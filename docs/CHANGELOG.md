@@ -32,7 +32,7 @@
 - A/B：single 1.000、multi 0.980、auto 1.000；multi 复杂子集无提升但 P95 +70%、步骤 3.5×、成本 +14.5%，默认 single。
 - 版本与预算：YAML prompt registry、model router、rollback override、audit/trace 记录 `prompt_version` / `model_id`。
 - API / CLI / 会话：`/analytics/chat`、SSE 计划事件、取消、四场景页面；`agentlab-analytics` CLI；多轮上下文复用与压缩。
-- 压测与 SLO：20/50 并发 0% 错误、P95 8.2s、¥0.0062/题；runbook 与 Analytics 面试笔记。
+- 压测与 SLO：20/50 并发 0% 错误、P95 8.2s、¥0.0062/题；runbook 与 Analytics 设计说明。
 - 最终验收：425 单测 + 27 集成通过；50 条 eval `task_success=1.0`、P95 8.31s、¥0.00561/题、越权 0、PII 0、audit 50/50。
 
 ## 2026-10-24 — RAG / Tool Agent 评测矩阵

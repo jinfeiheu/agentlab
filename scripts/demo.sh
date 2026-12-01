@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Agent Interview Lab 演示脚本。可重复执行。
+# AgentLab 演示脚本。可重复执行。
 # 默认在调用 DeepSeek 前询问；非交互环境或 DEMO_AUTO!=1 时跳过付费步骤。
 set -euo pipefail
 

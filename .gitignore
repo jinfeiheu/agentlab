@@ -8,3 +8,9 @@ eval/results/
 *.db
 *.sqlite3
 checkpoints.db
+
+# Local career-prep notes (not tracked)
+docs/career-notes.md
+docs/career-notes-analytics.md
+docs/job-search-kit.md
+docs/superpowers/
