@@ -91,3 +91,28 @@ def test_route_rate_limit(monkeypatch):
     )
     assert first.status_code == 200
     assert second.status_code == 429
+
+
+def test_route_model_failure_returns_clarify(monkeypatch):
+    class FailingModel:
+        def with_structured_output(self, schema, **kwargs):
+            return self
+
+        async def ainvoke(self, prompt, **kwargs):
+            raise RuntimeError("model down")
+
+    monkeypatch.setattr(
+        "agentlab.assistant.router.build_chat_model",
+        lambda **_: FailingModel(),
+    )
+    client, token = auth_client(fake_services())
+    response = client.post(
+        "/assistant/route",
+        json={"message": "上季度退款率", "session_id": "s1"},
+        headers=bearer(token),
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["route"] == "clarify"
+    assert body["confidence"] == 0.0
+    assert body["requires_confirmation"] is True

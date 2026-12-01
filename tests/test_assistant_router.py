@@ -1,3 +1,5 @@
+import asyncio
+
 import pytest
 
 from agentlab.assistant.router import (
@@ -22,6 +24,14 @@ class FakeStructuredModel:
         if self.error:
             raise self.error
         return self.result
+
+
+class SlowModel:
+    def with_structured_output(self, schema, **kwargs):
+        return self
+
+    async def ainvoke(self, prompt, **kwargs):
+        await asyncio.sleep(0.2)
 
 
 async def test_classify_route_returns_analytics():
@@ -56,6 +66,24 @@ def test_knowledge_confirmation_threshold(monkeypatch):
 async def test_router_fails_closed_on_model_error():
     model = FakeStructuredModel(error=RuntimeError("boom"))
     decision = await classify_route("随便问问", model=model)
+    assert decision.route == "clarify"
+    assert decision.confidence == 0.0
+    assert "路由失败" in decision.reason
+
+
+async def test_router_times_out_to_clarify(monkeypatch):
+    import agentlab.assistant.router as router
+
+    monkeypatch.setattr(router, "ASSISTANT_ROUTER_TIMEOUT", 0.01)
+    decision = await classify_route("慢慢想", model=SlowModel())
+    assert decision.route == "clarify"
+    assert decision.confidence == 0.0
+    assert "路由失败" in decision.reason
+
+
+async def test_router_parse_error_to_clarify():
+    model = FakeStructuredModel(error=ValueError("invalid json"))
+    decision = await classify_route("格式错误", model=model)
     assert decision.route == "clarify"
     assert decision.confidence == 0.0
     assert "路由失败" in decision.reason

@@ -33,6 +33,7 @@ tool-calling + hybrid retrieval（BM25 + 向量 + RRF + rerank）+ MCP + 长期�
 - 路由超时、模型异常或解析失败一律回落 `clarify`，不猜模式、不返回 5xx。
 - 40 条路由 golden（15 knowledge / 15 analytics / 10 clarify，含 8 条跟进）：
   `uv run python -m eval.run_assistant_route_eval --output eval/results/assistant-route.md --gate`
+  指标包括 route_accuracy、clarify_recall、analytics_missed_rate、dangerous_auto_analytics、parse_failure_rate 和 analytics_without_confirmation。
 - 配置：`ASSISTANT_ROUTER_TIMEOUT=10`、`ASSISTANT_KNOWLEDGE_AUTO_CONFIDENCE=0.85`。
 
 ### 5 分钟阅读路径
@@ -114,7 +115,7 @@ agentlab/
 │   ├── seed_demo.sql            # users/tickets 种子
 │   └── demo.sh                  # 一键演示
 ├── docs/                        # ADR、runbook、面试稿、CHANGELOG、结果
-├── tests/                       # 472 collected / 445 passed / 27 skipped
+├── tests/                       # 478 collected / 451 passed / 27 skipped
 ├── pyproject.toml
 ├── Dockerfile
 ├── docker-compose.yml
@@ -178,7 +179,7 @@ uv run python -m agentlab.rag_agent.rag.ingest --reset
 
 # 离线测试(不需要网络/API Key/数据库)
 uv run pytest -q
-# 445 passed, 27 skipped
+# 451 passed, 27 skipped
 
 # 启动 CLI
 uv run agentlab
@@ -516,7 +517,7 @@ uv run agentlab-api
 
 SLO：成功率 ≥99%、P95 ≤12s、单任务成本 ≤¥0.02、50 条 task_success ≥85%、越权 0、PII 0、审计覆盖 100%。详细告警与故障处理见 [runbook-analytics.md](docs/runbook-analytics.md)。
 
-最终验收：445 单测 + 27 集成全绿；50 条 eval `task_success=1.0`、P95 8.31s、平均成本 ¥0.00561、越权 0、PII 0；审计 50/50（40 success / 5 clarify / 5 refuse）。汇总见 `eval/analytics_final_acceptance.json`。
+最终验收：451 单测 + 27 集成全绿；50 条 eval `task_success=1.0`、P95 8.31s、平均成本 ¥0.00561、越权 0、PII 0；审计 50/50（40 success / 5 clarify / 5 refuse）。汇总见 `eval/analytics_final_acceptance.json`。
 
 ```bash
 uv run python scripts/load_analytics.py --concurrency 50 --total 50 \

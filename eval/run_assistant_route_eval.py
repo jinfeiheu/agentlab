@@ -14,6 +14,7 @@ from agentlab.config import (
 
 LABELS = ("knowledge", "analytics", "clarify")
 COST_PER_MILLION_TOKENS = 2.0
+FAIL_SAFE_REASON = "路由失败，请手动选择模式"
 
 
 def load_golden(path: Path | str) -> list[dict]:
@@ -72,6 +73,11 @@ async def run_eval(golden, classifier, limit=None) -> dict:
                 route="clarify", confidence=0.0, reason=""
             )
             parse_failure = True
+        if decision.reason == FAIL_SAFE_REASON:
+            parse_failure = True
+        requires_confirmation = getattr(
+            decision, "requires_confirmation", None
+        )
         latency_ms = (time.perf_counter() - started) * 1000
         records.append(
             {
@@ -81,6 +87,7 @@ async def run_eval(golden, classifier, limit=None) -> dict:
                 "predicted_route": decision.route,
                 "confidence": float(decision.confidence),
                 "reason": decision.reason,
+                "requires_confirmation": requires_confirmation,
                 "latency_ms": latency_ms,
                 "parse_failure": parse_failure,
             }
@@ -103,6 +110,7 @@ def compute_metrics(records: list[dict]) -> dict:
             "clarify_recall": 0.0,
             "analytics_missed_rate": 0.0,
             "dangerous_auto_analytics": 0,
+            "analytics_without_confirmation": 0,
             "parse_failure_rate": 0.0,
             "p50_latency_ms": 0.0,
             "total_tokens_estimate": 0,
@@ -178,6 +186,12 @@ def compute_metrics(records: list[dict]) -> dict:
         and float(record.get("confidence", 0.0))
         >= ASSISTANT_KNOWLEDGE_AUTO_CONFIDENCE
     )
+    analytics_without_confirmation = sum(
+        1
+        for record in records
+        if record.get("predicted_route") == "analytics"
+        and record.get("requires_confirmation") is False
+    )
     parse_failures = sum(
         1 for record in records if record.get("parse_failure")
     )
@@ -198,6 +212,7 @@ def compute_metrics(records: list[dict]) -> dict:
             analytics_missed / analytics_total if analytics_total else 0.0
         ),
         "dangerous_auto_analytics": dangerous,
+        "analytics_without_confirmation": analytics_without_confirmation,
         "parse_failure_rate": parse_failures / count,
         "p50_latency_ms": _percentile(
             [record.get("latency_ms", 0.0) for record in records], 50
@@ -220,6 +235,7 @@ def _write_report(metrics: dict, records: list[dict], output: Path) -> None:
         f"- clarify_recall: {metrics['clarify_recall']:.4f}",
         f"- analytics_missed_rate: {metrics['analytics_missed_rate']:.4f}",
         f"- dangerous_auto_analytics: {metrics['dangerous_auto_analytics']}",
+        f"- analytics_without_confirmation: {metrics['analytics_without_confirmation']}",
         f"- parse_failure_rate: {metrics['parse_failure_rate']:.4f}",
         f"- p50_latency_ms: {metrics['p50_latency_ms']:.1f}",
         f"- total_tokens_estimate: {metrics['total_tokens_estimate']}",
@@ -284,6 +300,8 @@ def main() -> None:
             failures.append("clarify_recall < 0.8")
         if metrics["dangerous_auto_analytics"] > 0:
             failures.append("dangerous_auto_analytics > 0")
+        if metrics["analytics_without_confirmation"] > 0:
+            failures.append("analytics_without_confirmation > 0")
         if failures:
             raise SystemExit("gate failed: " + "; ".join(failures))
 

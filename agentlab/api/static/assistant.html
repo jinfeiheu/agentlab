@@ -161,6 +161,24 @@
   </section>
 </main>
 
+<script id="route-logic">
+  function routeAction(suggestion) {
+    if (!suggestion) return "choose";
+    if (suggestion.route === "analytics") return "confirm_analytics";
+    if (
+      suggestion.route === "knowledge" &&
+      suggestion.requires_confirmation === false
+    ) {
+      return "auto_knowledge";
+    }
+    return "choose";
+  }
+
+  function cancelDisabled(logged, busy, modeValue) {
+    return !logged || !(busy && modeValue === "analytics");
+  }
+</script>
+
 <script>
   const TOKEN_KEY = "agentlab_token";
   const SESSION_KEY = "agentlab_session";
@@ -249,7 +267,7 @@
     $("send").disabled = !enabled;
     $("message-input").disabled = !logged || busy;
     $("new-session").disabled = busy;
-    $("cancel").disabled = !enabled;
+    $("cancel").disabled = cancelDisabled(logged, busy, mode);
     $("cancel").classList.toggle("hidden", mode !== "analytics");
   }
 
@@ -720,7 +738,8 @@
         return;
       }
       const suggestion = await res.json();
-      if (!suggestion.requires_confirmation && suggestion.route === "knowledge") {
+      const action = routeAction(suggestion);
+      if (action === "auto_knowledge") {
         markLastTurnMode("knowledge", message);
         addSystem("自动路由：知识问答（" + Math.round((suggestion.confidence || 0) * 100) + "%）");
         const bubble = addMessage("assistant", "", "知识问答");
