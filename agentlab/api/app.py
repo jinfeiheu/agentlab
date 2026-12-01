@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
 from agentlab.api.analytics.routes import router as analytics_router
+from agentlab.api.assistant.routes import router as assistant_router
 from agentlab.api.analytics.services import (
     AnalyticsServices,
     build_analytics_services,
@@ -78,6 +79,7 @@ def create_app(
     app.state.analytics_tasks: dict[str, dict] = {}
     app.include_router(rag_agent_router)
     app.include_router(analytics_router)
+    app.include_router(assistant_router)
 
     @app.post("/login", response_model=LoginResponse)
     def login_endpoint(body: LoginRequest) -> LoginResponse:
