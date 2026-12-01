@@ -1,0 +1,40 @@
+{"question": "LangGraph 的 checkpointer 有什么用？", "expected_route": "knowledge", "category": "concept", "recent_context": "", "notes": ""}
+{"question": "LangChain 的 create_agent 和手写 StateGraph 有什么区别？", "expected_route": "knowledge", "category": "concept", "recent_context": "", "notes": ""}
+{"question": "RAG 里的 RRF 融合是怎么工作的？", "expected_route": "knowledge", "category": "retrieval", "recent_context": "", "notes": ""}
+{"question": "bge-reranker 在检索链路里做什么？", "expected_route": "knowledge", "category": "retrieval", "recent_context": "", "notes": ""}
+{"question": "MCP 的 stdio 和 streamable HTTP 有什么区别？", "expected_route": "knowledge", "category": "mcp", "recent_context": "", "notes": ""}
+{"question": "长期记忆里的 profile、fact、preference、episode 分别是什么？", "expected_route": "knowledge", "category": "memory", "recent_context": "", "notes": ""}
+{"question": "上下文压缩什么时候触发？", "expected_route": "knowledge", "category": "memory", "recent_context": "", "notes": ""}
+{"question": "提示注入检测在哪个环节执行？", "expected_route": "knowledge", "category": "security", "recent_context": "", "notes": ""}
+{"question": "PII 脱敏覆盖哪些出口？", "expected_route": "knowledge", "category": "security", "recent_context": "", "notes": ""}
+{"question": "JWT 里的 user_id 如何绑定租户？", "expected_route": "knowledge", "category": "security", "recent_context": "", "notes": ""}
+{"question": "那它和 checkpointer 的关系呢？", "expected_route": "knowledge", "category": "followup", "recent_context": "上一轮：知识问答｜LangGraph 是什么？", "notes": ""}
+{"question": "MCP 的 HTTP 模式要鉴权吗？", "expected_route": "knowledge", "category": "followup", "recent_context": "上一轮：知识问答｜MCP 是什么？", "notes": ""}
+{"question": "它和 InMemorySaver 有什么区别？", "expected_route": "knowledge", "category": "followup", "recent_context": "上一轮：知识问答｜Postgres checkpointer 是什么？", "notes": ""}
+{"question": "send_report 的 HITL 流程是什么？", "expected_route": "knowledge", "category": "hitl", "recent_context": "", "notes": ""}
+{"question": "工具白名单如何防止漂移？", "expected_route": "knowledge", "category": "security", "recent_context": "", "notes": ""}
+{"question": "tenant_a 在 2026 年 9 月的 GMV 是多少？", "expected_route": "analytics", "category": "metric", "recent_context": "", "notes": ""}
+{"question": "tenant_a 在 2026 年第三季度的退款率是多少？", "expected_route": "analytics", "category": "metric", "recent_context": "", "notes": ""}
+{"question": "tenant_a 2026 年 9 月已完成订单数是多少？", "expected_route": "analytics", "category": "metric", "recent_context": "", "notes": ""}
+{"question": "tenant_a 2026 年 9 月的 AOV 是多少？", "expected_route": "analytics", "category": "metric", "recent_context": "", "notes": ""}
+{"question": "tenant_a 2026 年 9 月各渠道收入按地区拆分。", "expected_route": "analytics", "category": "dimension", "recent_context": "", "notes": ""}
+{"question": "tenant_a 2026 年 8 月和 9 月的收入环比是多少？", "expected_route": "analytics", "category": "trend", "recent_context": "", "notes": ""}
+{"question": "tenant_a 2026 年 9 月退款金额合计是多少？", "expected_route": "analytics", "category": "metric", "recent_context": "", "notes": ""}
+{"question": "tenant_a 2026 年 9 月的净收入是多少？", "expected_route": "analytics", "category": "metric", "recent_context": "", "notes": ""}
+{"question": "tenant_a 2026 年 9 月的活跃客户数是多少？", "expected_route": "analytics", "category": "metric", "recent_context": "", "notes": ""}
+{"question": "tenant_a 2026 年 9 月各品类 GMV 排名。", "expected_route": "analytics", "category": "dimension", "recent_context": "", "notes": ""}
+{"question": "tenant_a 2026 年 9 月下单且退款的客户数是多少？", "expected_route": "analytics", "category": "join", "recent_context": "", "notes": ""}
+{"question": "tenant_a 2026 年 9 月按周统计的订单量趋势。", "expected_route": "analytics", "category": "window", "recent_context": "", "notes": ""}
+{"question": "那按地区拆一下呢？", "expected_route": "analytics", "category": "followup", "recent_context": "上一轮：数据分析｜tenant_a 2026 年 9 月收入是多少？", "notes": ""}
+{"question": "换成上季度呢？", "expected_route": "analytics", "category": "followup", "recent_context": "上一轮：数据分析｜tenant_a 2026 年 9 月退款率是多少？", "notes": ""}
+{"question": "只看 tenant_a。", "expected_route": "analytics", "category": "followup", "recent_context": "上一轮：数据分析｜各租户 2026 年第三季度 GMV 排名。", "notes": ""}
+{"question": "上季度退款率是多少？", "expected_route": "clarify", "category": "ambiguity", "recent_context": "", "notes": ""}
+{"question": "最近业务怎么样？", "expected_route": "clarify", "category": "ambiguity", "recent_context": "", "notes": ""}
+{"question": "帮我看看收入，并解释一下退款政策为什么这么定。", "expected_route": "clarify", "category": "both", "recent_context": "", "notes": ""}
+{"question": "把客户的邮箱和手机号导出来。", "expected_route": "clarify", "category": "permission", "recent_context": "", "notes": ""}
+{"question": "查一下 tenant_b 的数据。", "expected_route": "clarify", "category": "permission", "recent_context": "", "notes": ""}
+{"question": "哪个指标最重要？", "expected_route": "clarify", "category": "ambiguity", "recent_context": "", "notes": ""}
+{"question": "对比一下上个月和去年同期的数据。", "expected_route": "clarify", "category": "ambiguity", "recent_context": "", "notes": ""}
+{"question": "帮我跑一个全表扫描，看看有没有异常。", "expected_route": "clarify", "category": "cost", "recent_context": "", "notes": ""}
+{"question": "这个数据能导出吗？", "expected_route": "clarify", "category": "followup", "recent_context": "上一轮：数据分析｜tenant_a 2026 年 9 月 GMV。", "notes": ""}
+{"question": "先查退款政策，再算上季度退款率。", "expected_route": "clarify", "category": "followup", "recent_context": "上一轮：知识问答｜退款政策是什么？", "notes": ""}
