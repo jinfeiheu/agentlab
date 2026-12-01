@@ -1,8 +1,20 @@
 # AgentLab
 
-面向高级 LLM / Agent 岗位的作品集：两条生产风格 Agent 线，均带评测、安全、成本与 SLO。
+一个统一入口的生产风格 Agent 作品集：数据分析 + 知识问答；两条能力线均带评测、安全、成本与 SLO。
 
-## 先看这里：Analytics Agent（主作品）
+## 统一入口：A+ + 薄路由
+
+一个页面 `/` 同时承载知识问答 / 数据分析 / 自动判断三种模式；`/knowledge` 和 `/analytics` 保留为专用页。
+
+- 薄路由只做 `knowledge / analytics / clarify` 分类，不执行任何图，也不向模型暴露 SQL 工具。
+- 知识问答在置信度 ≥ `ASSISTANT_KNOWLEDGE_AUTO_CONFIDENCE`（默认 0.85）时自动执行；**进入数据分析必须用户确认**，确认后切到数据分析模式。数据分析仍走 sqlglot 守卫 → 只读角色 → RLS → 成本/审批。
+- 路由超时、模型异常或解析失败一律回落 `clarify`，不猜模式、不返回 5xx。
+- 40 条路由 golden（15 knowledge / 15 analytics / 10 clarify，含 8 条跟进）：
+  `uv run python -m eval.run_assistant_route_eval --output eval/results/assistant-route.md --gate`
+  指标包括 route_accuracy、clarify_recall、analytics_missed_rate、dangerous_auto_analytics、parse_failure_rate 和 analytics_without_confirmation。
+- 配置：`ASSISTANT_ROUTER_TIMEOUT=10`、`ASSISTANT_KNOWLEDGE_AUTO_CONFIDENCE=0.85`。
+
+## 能力一：Analytics Agent（数据问答，主作品）
 
 多租户 Text-to-SQL 数据分析 Agent。重点不是“生成 SQL”，而是把评测、安全、成本和可靠性做成可验证的系统。
 
@@ -20,25 +32,13 @@ bash scripts/ci_analytics.sh   # 单测 + 20 条 smoke + 越权/PII/回归门禁
 
 验收数据：`eval/analytics_final_acceptance.json`。Runbook：`docs/runbook-analytics.md`。面试稿：`docs/interview-notes-analytics.md`。
 
-## 第二作品：Conversational / RAG Agent
+## 能力二：Conversational / RAG Agent（知识问答）
 
 tool-calling + hybrid retrieval（BM25 + 向量 + RRF + rerank）+ MCP + 长期记忆 + JWT/SSE；easy/hard 两套冻结评测和 closed-book 消融。它和 Analytics 线共享 auth / streaming / guard / tracing 模块；Analytics API 不依赖 `rag_agent` 包。
 
-## 统一入口：A+ + 薄路由
+## 5 分钟阅读路径
 
-一个页面 `/` 同时承载知识问答 / 数据分析 / 自动判断三种模式；`/knowledge` 和 `/analytics` 保留为专用页。
-
-- 薄路由只做 `knowledge / analytics / clarify` 分类，不执行任何图，也不向模型暴露 SQL 工具。
-- 知识问答在置信度 ≥ `ASSISTANT_KNOWLEDGE_AUTO_CONFIDENCE`（默认 0.85）时自动执行；**进入数据分析必须用户确认**，确认后切到数据分析模式。数据分析仍走 sqlglot 守卫 → 只读角色 → RLS → 成本/审批。
-- 路由超时、模型异常或解析失败一律回落 `clarify`，不猜模式、不返回 5xx。
-- 40 条路由 golden（15 knowledge / 15 analytics / 10 clarify，含 8 条跟进）：
-  `uv run python -m eval.run_assistant_route_eval --output eval/results/assistant-route.md --gate`
-  指标包括 route_accuracy、clarify_recall、analytics_missed_rate、dangerous_auto_analytics、parse_failure_rate 和 analytics_without_confirmation。
-- 配置：`ASSISTANT_ROUTER_TIMEOUT=10`、`ASSISTANT_KNOWLEDGE_AUTO_CONFIDENCE=0.85`。
-
-### 5 分钟阅读路径
-
-1. 本页 Analytics 摘要与验收数据
+1. 本页「统一入口」与 Analytics 摘要
 2. `docs/interview-notes-analytics.md`
 3. `docs/runbook-analytics.md`
 4. RAG 细节：本页「评测方法与结果」「多 Agent」两节
@@ -53,7 +53,7 @@ agentlab/
 │   ├── config.py                # 环境变量与项目路径（两条线共享）
 │   ├── models.py                # 对话/嵌入/裁判模型工厂（共享）
 │   ├── assistant/               # 统一入口薄路由：knowledge/analytics/clarify
-│   ├── analytics/               # 产品一：Text-to-SQL 数据问答
+│   ├── analytics/               # 能力一：Text-to-SQL 数据问答
 │   │   ├── graph.py             # 单 Agent：理解→SQL→守卫→成本→执行→修复→回答
 │   │   ├── multi_agent.py       # Supervisor→Scout→Analyst→Critic→Reporter
 │   │   ├── routing.py           # single/multi/auto 路由
@@ -67,7 +67,7 @@ agentlab/
 │   │   ├── session.py           # 多轮会话上下文与压缩
 │   │   ├── cli.py               # agentlab-analytics
 │   │   └── audit.py             # 审计与 PII 脱敏
-│   ├── rag_agent/               # 产品二：RAG / Conversational Agent
+│   ├── rag_agent/               # 能力二：RAG / Conversational Agent
 │   │   ├── graph.py             # 单 Agent 图：压缩 → agent ⇄ tools
 │   │   ├── multi_agent.py       # Supervisor：researcher/writer/critic
 │   │   ├── memory.py            # 结构化长期记忆、画像、episode、TTL
