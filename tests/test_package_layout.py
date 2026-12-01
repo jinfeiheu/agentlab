@@ -140,6 +140,7 @@ def test_static_index_exists():
     import agentlab.api.app as app_module
 
     assert (Path(app_module.STATIC_DIR) / "rag_agent.html").is_file()
+    assert (Path(app_module.STATIC_DIR) / "assistant.html").is_file()
 
 
 _MOVED_MODULES = (

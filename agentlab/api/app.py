@@ -115,6 +115,10 @@ def create_app(
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:
+        return FileResponse(STATIC_DIR / "assistant.html")
+
+    @app.get("/knowledge", include_in_schema=False)
+    def knowledge_page() -> FileResponse:
         return FileResponse(STATIC_DIR / "rag_agent.html")
 
     @app.get("/analytics", include_in_schema=False)
