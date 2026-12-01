@@ -189,6 +189,45 @@ def test_analytics_stream_emits_plan_events():
     assert "查询 1" in analytics.sessions.context("user_alice", "s1")
 
 
+def test_analytics_stream_serializes_decimal_rows():
+    from decimal import Decimal
+
+    graph = FakeAnalyticsGraph(
+        updates=[
+            {
+                "execute": {
+                    "result": {
+                        "columns": ["gmv"],
+                        "rows": [[Decimal("123.45")]],
+                        "row_count": 1,
+                    }
+                }
+            },
+            {
+                "answer": {
+                    "answer": "GMV 为 123.45。",
+                    "chart_spec": {
+                        "data": {"values": [{"gmv": Decimal("123.45")}]}
+                    },
+                }
+            },
+        ]
+    )
+    client, _, _ = _client(graph)
+
+    with client.stream(
+        "POST",
+        "/analytics/chat/stream",
+        headers=_auth(),
+        json={"message": "GMV", "session_id": "s1"},
+    ) as response:
+        body = "".join(response.iter_text())
+
+    assert '"type": "final"' in body
+    assert '"rows": [[123.45]]' in body
+    assert '"gmv": 123.45' in body
+
+
 def test_analytics_cancel_cancels_registered_task():
     client, _, app = _client(FakeAnalyticsGraph())
 

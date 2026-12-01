@@ -38,3 +38,20 @@ def test_streaming_and_thread_helpers_are_split():
     assert callable(_prepare_thread)
     assert callable(_maybe_extract_memory)
     assert callable(_post_turn_memory)
+
+
+def test_sse_serializes_decimal_and_datetime():
+    from datetime import datetime
+    from decimal import Decimal
+
+    from agentlab.api.streaming import sse
+
+    frame = sse(
+        {
+            "amount": Decimal("123.45"),
+            "at": datetime(2026, 12, 1, 9, 30),
+        }
+    )
+
+    assert '"amount": 123.45' in frame
+    assert '"at": "2026-12-01T09:30:00"' in frame
