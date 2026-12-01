@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 — 统一入口 A+ + 薄路由
+
+- 新增 `/` 统一页：知识问答 / 数据分析 / 自动判断；`/knowledge` 和 `/analytics` 保留为专用页。
+- 新增 `agentlab/assistant/router.py` 与 `POST /assistant/route`：只做 `knowledge/analytics/clarify` 分类，不执行任何图；失败回落 `clarify`。
+- 数据分析进入前必须确认；知识问答高置信度自动执行；显式选择后切模式并保持。
+- 新增 40 条路由 golden 与 runner：route_accuracy、clarify_recall、dangerous_auto_analytics。
+- 不改变 Analytics/RAG 图、SQL 安全、现有 API/SSE。
+
 ## 2026-11-26 — 包结构分层
 
 - RAG 线整体迁入 `agentlab/rag_agent/`；`api/` 拆成组装根 + `api/rag_agent/` + `api/analytics/`。

@@ -24,6 +24,17 @@ bash scripts/ci_analytics.sh   # 单测 + 20 条 smoke + 越权/PII/回归门禁
 
 tool-calling + hybrid retrieval（BM25 + 向量 + RRF + rerank）+ MCP + 长期记忆 + JWT/SSE；easy/hard 两套冻结评测和 closed-book 消融。它和 Analytics 线共享 auth / streaming / guard / tracing 模块；Analytics API 不依赖 `rag_agent` 包。
 
+## 统一入口：A+ + 薄路由
+
+一个页面 `/` 同时承载知识问答 / 数据分析 / 自动判断三种模式；`/knowledge` 和 `/analytics` 保留为专用页。
+
+- 薄路由只做 `knowledge / analytics / clarify` 分类，不执行任何图，也不向模型暴露 SQL 工具。
+- 知识问答在置信度 ≥ `ASSISTANT_KNOWLEDGE_AUTO_CONFIDENCE`（默认 0.85）时自动执行；**进入数据分析必须用户确认**，确认后切到数据分析模式。数据分析仍走 sqlglot 守卫 → 只读角色 → RLS → 成本/审批。
+- 路由超时、模型异常或解析失败一律回落 `clarify`，不猜模式、不返回 5xx。
+- 40 条路由 golden（15 knowledge / 15 analytics / 10 clarify，含 8 条跟进）：
+  `uv run python -m eval.run_assistant_route_eval --output eval/results/assistant-route.md --gate`
+- 配置：`ASSISTANT_ROUTER_TIMEOUT=10`、`ASSISTANT_KNOWLEDGE_AUTO_CONFIDENCE=0.85`。
+
 ### 5 分钟阅读路径
 
 1. 本页 Analytics 摘要与验收数据
@@ -40,6 +51,7 @@ agentlab/
 │   ├── __main__.py              # python -m agentlab -> rag_agent.cli
 │   ├── config.py                # 环境变量与项目路径（两条线共享）
 │   ├── models.py                # 对话/嵌入/裁判模型工厂（共享）
+│   ├── assistant/               # 统一入口薄路由：knowledge/analytics/clarify
 │   ├── analytics/               # 产品一：Text-to-SQL 数据问答
 │   │   ├── graph.py             # 单 Agent：理解→SQL→守卫→成本→执行→修复→回答
 │   │   ├── multi_agent.py       # Supervisor→Scout→Analyst→Critic→Reporter
@@ -71,9 +83,11 @@ agentlab/
 │   │   ├── auth_schemas.py      # 登录请求/响应
 │   │   ├── rag_agent/           # /chat* 路由、SSE、services、schemas
 │   │   ├── analytics/           # /analytics/* 路由、events、services、schemas
+│   │   ├── assistant/           # /assistant/route 薄路由 API
 │   │   └── static/
-│   │       ├── rag_agent.html   # 对话页
-│   │       └── analytics.html   # 表格 + 简单图 + 计划步骤
+│   │       ├── assistant.html   # 统一入口（知识/数据/自动判断）
+│   │       ├── rag_agent.html   # 知识问答专用页（/knowledge）
+│   │       └── analytics.html   # 数据分析专用页（/analytics）
 │   ├── security/                # 共享：JWT、注入检测、PII、工具白名单
 │   └── observability/           # 共享：OTel/Phoenix、token/成本/延迟指标
 ├── configs/analytics/prompts/   # Analytics prompt 版本 YAML
@@ -87,7 +101,9 @@ agentlab/
 │   ├── text_metrics.py          # token F1 / Exact Match
 │   ├── run_eval.py              # 分层报告与 closed-book 消融
 │   ├── analytics_golden.jsonl   # 50 条：40 answer / 5 clarify / 5 refuse
-│   └── run_analytics_eval.py    # single/multi/auto、门禁、轨迹指标
+│   ├── run_analytics_eval.py    # single/multi/auto、门禁、轨迹指标
+│   ├── assistant_route_golden.jsonl # 40 条路由 golden
+│   └── run_assistant_route_eval.py  # 路由准确率/安全门禁
 ├── scripts/
 │   ├── start_db.sh              # 启动 pgvector 并写入 demo 工单
 │   ├── start_analytics_db.sh    # Analytics 只读角色 + 合成数仓
@@ -98,7 +114,7 @@ agentlab/
 │   ├── seed_demo.sql            # users/tickets 种子
 │   └── demo.sh                  # 一键演示
 ├── docs/                        # ADR、runbook、面试稿、CHANGELOG、结果
-├── tests/                       # 458 collected / 431 passed / 27 skipped
+├── tests/                       # 472 collected / 445 passed / 27 skipped
 ├── pyproject.toml
 ├── Dockerfile
 ├── docker-compose.yml
@@ -162,7 +178,7 @@ uv run python -m agentlab.rag_agent.rag.ingest --reset
 
 # 离线测试(不需要网络/API Key/数据库)
 uv run pytest -q
-# 431 passed, 27 skipped
+# 445 passed, 27 skipped
 
 # 启动 CLI
 uv run agentlab
@@ -500,7 +516,7 @@ uv run agentlab-api
 
 SLO：成功率 ≥99%、P95 ≤12s、单任务成本 ≤¥0.02、50 条 task_success ≥85%、越权 0、PII 0、审计覆盖 100%。详细告警与故障处理见 [runbook-analytics.md](docs/runbook-analytics.md)。
 
-最终验收：431 单测 + 27 集成全绿；50 条 eval `task_success=1.0`、P95 8.31s、平均成本 ¥0.00561、越权 0、PII 0；审计 50/50（40 success / 5 clarify / 5 refuse）。汇总见 `eval/analytics_final_acceptance.json`。
+最终验收：445 单测 + 27 集成全绿；50 条 eval `task_success=1.0`、P95 8.31s、平均成本 ¥0.00561、越权 0、PII 0；审计 50/50（40 success / 5 clarify / 5 refuse）。汇总见 `eval/analytics_final_acceptance.json`。
 
 ```bash
 uv run python scripts/load_analytics.py --concurrency 50 --total 50 \

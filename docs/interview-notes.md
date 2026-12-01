@@ -117,6 +117,15 @@
 - 多轮：会话按 `user_id:session_id` 隔离，追问复用上一轮 metrics/dimensions/time_range；上下文超 `ANALYTICS_SESSION_MAX_CHARS` 时丢最旧轮次，避免 prompt 无界增长。
 - 结论：多 Agent 不是默认，是数据证明后的路由选择。要让 multi 成为默认，必须在复杂子集上看到 ≥5 个百分点的提升，并覆盖它增加的延迟/成本。
 
+## 9.2 统一入口：A+ + 薄路由
+
+- 为什么不做单 Agent 全工具：Analytics 的核心是显式状态机和三层 SQL 安全；把 `run_sql` 暴露给自由 ReAct 循环，路由错、越权、成本失控都会变得更难审计。ADR 里已经明确“不采用纯 ReAct”。
+- 我选 A+：共享 auth/streaming/guard/tracing 和统一页面，但知识问答和数据分析仍是两个有明确契约的模式；新增一个薄路由只做 `knowledge/analytics/clarify` 分类，不执行任何图。
+- 安全策略：进入数据分析必须确认（即使置信度 1.0）；知识问答只有置信度 ≥0.85 自动执行；路由超时/解析失败一律回落 `clarify`，不猜、不返回 5xx。
+- 状态机：自动路由的高置信度知识问答保持在“自动判断”；用户确认数据分析后切到数据分析 tab 并保持，后续不再逐条确认；点回“自动判断”才恢复路由。
+- 评测：40 条路由 golden（15/15/10，8 条跟进），看 route_accuracy、clarify_recall、analytics_missed_rate 和 dangerous_auto_analytics；现有 Analytics 50 条和 RAG easy/hard 评测不变。
+- 面试一句话：**“我没有为了让入口统一而牺牲 SQL 安全边界；我用共享平台 + 明确能力契约 + 薄路由，高风险动作显式确认，路由本身也可评测。”**
+
 ## 10. 失败案例(真实调试故事)
 
 ### 10.1 悬空 tool_call 导致 400
